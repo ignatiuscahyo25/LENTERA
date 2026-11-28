@@ -2996,6 +2996,13 @@ void handleReceivedACK(const String& incoming, int rssi) {
   queueRadioPayloadAsync(incoming, getRelayDelayMs());
 }
 
+// Explicit prototype: radioTask() calls this before its definition, and Arduino's
+// automatic prototype generation does not reliably pick it up.
+void handleReceivedSOS(const String& incoming, int rssi);
+bool setupLoRa();
+
+const uint32_t LORA_INIT_RETRY_MS = 3000;
+
 void radioTask(void* parameter) {
   Serial.printf("[RTOS] Radio task Core %d\n", xPortGetCoreID());
   if (loraReady) LoRa.receive();
@@ -3003,7 +3010,20 @@ void radioTask(void* parameter) {
   bool relayPending = false;
   bool lastWasRelay = false;
   uint32_t relayAt = 0, quietUntil = millis();
+  uint32_t nextLoraRetry = millis() + LORA_INIT_RETRY_MS;
   for (;;) {
+    // Radio not answering at boot (loose wire, brown-out): keep retrying so the
+    // node recovers by itself instead of staying without LoRa until a reset.
+    if (!loraReady && timeReached(millis(), nextLoraRetry)) {
+      nextLoraRetry = millis() + LORA_INIT_RETRY_MS;
+      if (setupLoRa()) {
+        loraReady = true;
+        LoRa.receive();
+        printStatus("LoRa", "Radio RX aktif setelah retry; SOS tersedia");
+      } else {
+        printStatus("LoRa", "INIT gagal; retry dalam 3 detik; portal tetap aktif");
+      }
+    }
     if (loraReady) {
       int packetSize = LoRa.parsePacket();
       if (packetSize > 0) {
