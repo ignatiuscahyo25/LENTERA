@@ -371,7 +371,13 @@ struct PendingAck {
   uint32_t startedAt, nextAttemptAt;
 };
 PendingAck pendingAcks[MAX_PENDING_ACKS] = {};
-const unsigned long ACK_WAIT_TIMEOUT_MS = 35000;
+// Up to SOS_MAX_ATTEMPTS LoRa transmissions per report, with a random gap so
+// retries do not keep colliding with periodic 433 MHz interference near the POSKO.
+// 5 attempts x up to 9 s gap + ACK listen fits inside the 50 s window.
+const uint8_t SOS_MAX_ATTEMPTS = 5;
+const uint32_t SOS_RETRY_MIN_MS = 5000;
+const uint32_t SOS_RETRY_JITTER_MS = 4000;
+const unsigned long ACK_WAIT_TIMEOUT_MS = 50000;
 
 // =====================================================
 
@@ -2919,7 +2925,7 @@ a{display:block;margin-top:20px;padding:14px;background:#00193c;color:white;text
   if (locationAvailable) html += "<p>Lokasi: " + latitude + ", " + longitude + "<br>Akurasi &plusmn;" + accuracy + " m</p>";
   else html += "<p>Koordinat HP belum tersedia. Laporan tidak memakai koordinat dummy.</p>";
   if (queued) {
-    html += "<p id='ackCard' class='pending' data-message-id='" + reportId + "' data-token='" + ackToken + "'>Laporan masuk antrean radio. Menunggu ACK backend, maksimal sekitar 35 detik.</p>";
+    html += "<p id='ackCard' class='pending' data-message-id='" + reportId + "' data-token='" + ackToken + "'>Laporan masuk antrean radio. Menunggu ACK backend, maksimal sekitar 50 detik (hingga 5 kali kirim).</p>";
     html += R"LNT(<script>
 const card=document.getElementById('ackCard');let running=false,finished=false;
 async function checkAck(){if(running||finished)return;running=true;try{
@@ -2997,7 +3003,7 @@ bool servicePendingReports() {
     PendingAck& item = pendingAcks[i];
     if (!item.used || !item.waiting) continue;
     if ((uint32_t)(now - item.startedAt) >= ACK_WAIT_TIMEOUT_MS ||
-        (item.attempts >= 3 && timeReached(now, item.nextAttemptAt))) {
+        (item.attempts >= SOS_MAX_ATTEMPTS && timeReached(now, item.nextAttemptAt))) {
       item.waiting = false; item.failed = true;
       Serial.printf("[ACK] TIMEOUT ID=%s token=%s; penyimpanan belum terkonfirmasi\n", item.messageId, item.token);
       continue;
@@ -3018,7 +3024,7 @@ bool servicePendingReports() {
   if (xSemaphoreTake(ackStateMutex, pdMS_TO_TICKS(250)) == pdTRUE) {
     PendingAck& item = pendingAcks[slot];
     if (strcmp(item.messageId, request.messageId) == 0 && strcmp(item.token, request.token) == 0) {
-      item.nextAttemptAt = millis() + (sent ? 8000UL : 0UL) + 250UL + esp_random() % 501;
+      item.nextAttemptAt = millis() + (sent ? SOS_RETRY_MIN_MS + esp_random() % (SOS_RETRY_JITTER_MS + 1) : 250UL);
     }
     xSemaphoreGive(ackStateMutex);
   }
