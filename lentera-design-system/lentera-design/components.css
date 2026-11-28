@@ -1,0 +1,70 @@
+/* Lentera SOS components. Plain CSS, no JS required. Load after tokens.css.
+   Class prefix: lt-. Every value comes from a token. */
+
+body { margin: 0; font-family: var(--font-sans); background: var(--surface); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* Page column + card */
+.lt-page { max-width: var(--content-max); margin: 0 auto; padding: var(--space-4); }
+.lt-card { background: var(--surface-raised); color: var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); overflow: hidden; }
+.lt-stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.lt-row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-4); }
+
+/* Text helpers that mirror the type styles */
+.lt-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 800; }
+.lt-display { margin: 0; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; text-align: center; }
+.lt-body { margin: 0; font-size: 17px; line-height: 26px; }
+.lt-caption { margin: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--ink-muted); }
+.lt-label { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+
+/* Buttons */
+.lt-btn { font: inherit; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: var(--tap-action); padding: 0 var(--space-5); border-radius: var(--radius-md); border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lt-btn-sos { min-height: var(--tap-sos); background: var(--secang); color: var(--on-secang); }
+.lt-btn-sos:active, .lt-btn-sos.is-pressed { background: var(--secang-pressed); }
+.lt-btn-secondary { background: var(--tarum); color: var(--on-tarum); }
+.lt-btn-done { background: var(--daun-soft); color: var(--on-daun-soft); cursor: default; }
+.lt-btn.is-busy { background: var(--secang-pressed); color: var(--on-secang); cursor: progress; }
+.lt-btn[disabled]:not(.is-busy):not(.lt-btn-done) { background: var(--surface-sunken); color: var(--ink-muted); cursor: not-allowed; }
+.lt-btn:focus-visible, .lt-stepper button:focus-visible, .lt-stepper input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Status badge: network connection */
+.lt-badge { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: 15px; line-height: 20px; font-weight: 700; background: var(--daun-soft); color: var(--on-daun-soft); }
+.lt-badge::before { content: ""; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--daun); flex: none; }
+.lt-badge-pending { background: var(--kunyit-soft); color: var(--on-kunyit-soft); }
+.lt-badge-pending::before { background: var(--kunyit); }
+.lt-badge-offline { background: var(--secang-soft); color: var(--on-secang-soft); }
+.lt-badge-offline::before { background: var(--secang); }
+
+/* Notice */
+.lt-notice { border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); font-size: 17px; line-height: 26px; background: var(--kunyit-soft); color: var(--on-kunyit-soft); }
+.lt-notice strong { display: block; font-size: 14px; line-height: 20px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: var(--space-1); }
+.lt-notice-error { background: var(--secang-soft); color: var(--on-secang-soft); }
+.lt-notice-ok { background: var(--daun-soft); color: var(--on-daun-soft); }
+
+/* Data well: ID Laporan, Lokasi HP */
+.lt-data { background: var(--surface-sunken); border-radius: var(--radius-sm); padding: var(--space-3); display: grid; gap: var(--space-3); }
+.lt-data dt { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.lt-data dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 16px; line-height: 24px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lt-data dl { margin: 0; display: grid; gap: var(--space-3); }
+
+/* Stepper: jumlah korban */
+.lt-stepper { display: grid; grid-template-columns: var(--tap-action) 1fr var(--tap-action); align-items: center; gap: var(--space-2); border: 2px solid var(--line-strong); border-radius: var(--radius-md); padding: var(--space-1); background: var(--surface-raised); }
+.lt-stepper button { font: inherit; font-size: 28px; font-weight: 800; height: var(--tap-action); border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--ink); cursor: pointer; }
+.lt-stepper input { font: inherit; font-size: 48px; line-height: 56px; font-weight: 800; text-align: center; width: 100%; border: 0; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.lt-stepper input::-webkit-outer-spin-button, .lt-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Result header */
+.lt-result { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+.lt-result-icon { width: 88px; height: 88px; border-radius: var(--radius-pill); display: grid; place-items: center; background: var(--daun); color: var(--on-daun); }
+.lt-result-icon svg { width: 44px; height: 44px; }
+.lt-result-icon.is-pending { background: var(--kunyit); color: var(--ink); }
+
+/* Countdown chip */
+.lt-countdown { display: inline-flex; align-items: baseline; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--secang-soft); color: var(--on-secang-soft); font-size: 15px; font-weight: 600; }
+.lt-countdown b { font-size: 28px; line-height: 32px; font-weight: 800; color: var(--secang-text); font-variant-numeric: tabular-nums; }
+
+/* Motif strip: the only decoration allowed on SOS screens */
+.lt-motif { height: var(--motif-strip); border-radius: var(--radius-sm); background-color: var(--tarum); background-repeat: repeat-x; background-size: auto 100%; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.lt-motif-parang { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 12%22 width=%2224%22 height=%2212%22%3E%3Crect width=%2224%22 height=%2212%22 fill=%22%231F2E5A%22/%3E%3Cg fill=%22%23D99A2B%22%3E%3Cpath d=%22M0 12 L12 0 H17 L5 12 Z%22/%3E%3Cpath d=%22M12 12 L24 0 H29 L17 12 Z%22/%3E%3Cpath d=%22M-12 12 L0 0 H5 L-7 12 Z%22/%3E%3C/g%3E%3Cg fill=%22%23F7F2E8%22%3E%3Cpath d=%22M20 9 l1.6 -1.6 l1.6 1.6 l-1.6 1.6 z%22/%3E%3Cpath d=%22M8 9 l1.6 -1.6 l1.6 1.6 l-1.6 1.6 z%22/%3E%3C/g%3E%3C/svg%3E"); }

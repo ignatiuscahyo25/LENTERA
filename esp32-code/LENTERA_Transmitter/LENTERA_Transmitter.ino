@@ -2970,7 +2970,7 @@ void startFieldAccessPoint() {
 String getHTTPEntryPage() {
   // Redesigned portal (lentera_ui.h): copy the link, then paste it into Safari/Chrome.
   // iOS 18.7 test: the popup cannot open Safari or use GPS, so this is the only path.
-  return String(LENTERA_PORTAL_PAGE);
+  return getLenteraPortalPage();
 }
 
 // DIAGNOSTIK SEMENTARA: hanya membuktikan klik HTTP diterima ESP32.

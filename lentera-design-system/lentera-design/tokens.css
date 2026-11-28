@@ -1,0 +1,58 @@
+/* Lentera SOS tokens. Generated from tokens.json. Light mode only. */
+:root {
+  color-scheme: light;
+  --surface: #F7F2E8;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #EFE7D8;
+  --ink: #1B1612;
+  --ink-muted: #5C5047;
+  --line: #DCD2C1;
+  --line-strong: #8C7F70;
+  --secang: #B3122B;
+  --secang-pressed: #8A1C22;
+  --secang-soft: #F8DEDC;
+  --on-secang-soft: #8A1C22;
+  --secang-text: #B3122B;
+  --on-secang: #FFFFFF;
+  --tarum: #1F2E5A;
+  --on-tarum: #FFFFFF;
+  --kunyit: #D99A2B;
+  --kunyit-soft: #FBEFD5;
+  --on-kunyit-soft: #7A4A12;
+  --pending-text: #8A5A12;
+  --daun: #2F7A4F;
+  --on-daun: #FFFFFF;
+  --daun-soft: #E1F0E6;
+  --on-daun-soft: #1F5537;
+  --soga: #7A4A2A;
+  --focus: #1F2E5A;
+  --shadow-card: 0 1px 2px rgba(27,22,18,0.08), 0 6px 16px rgba(27,22,18,0.06);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --tap-min: 48px;
+  --tap-action: 56px;
+  --tap-sos: 64px;
+  --content-max: 440px;
+  --motif-strip: 8px;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+.display { font-family: var(--font-sans); font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: 0.01em; }
+.title { font-family: var(--font-sans); font-size: 26px; line-height: 32px; font-weight: 800; }
+.heading { font-family: var(--font-sans); font-size: 19px; line-height: 26px; font-weight: 700; }
+.body { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+.body-strong { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 700; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: 0.04em; }
+.caption { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; }
+.button { font-family: var(--font-sans); font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: 0.06em; }
+.count { font-family: var(--font-sans); font-size: 48px; line-height: 56px; font-weight: 800; }
+.data { font-family: var(--font-mono); font-size: 16px; line-height: 24px; font-weight: 500; }
