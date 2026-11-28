@@ -64,3 +64,32 @@ string matches exactly once:
 
 The Pi's clock is wrong, so the dates read Nov 4. Restore `/etc` with
 `tar xzpf <snapshot>/etc.tar.gz -C /`.
+
+## Root cause found 2026-11-28: two receivers on one radio
+
+The Pi ran **two** LoRa receivers on the same SX1278: `lentera-receiver.service`
+(`lora_receiver.py`, feeding the Node dashboard on :4000) and the python-app receiver
+(`python -m lentera … receiver`, started at tty1 autologin by
+`launch_lentera.py --hardware`, feeding the python-app backend on :4001). They reset
+and reconfigured the chip (`op=0x09`, `mc2` overwritten), stole each other's packets
+and corrupted FIFO reads (CRC errors). Some SOS reports landed in the python-app DB
+and never reached the web dashboard.
+
+**Decision: the python-app is the operator dashboard.** `lentera-receiver.service` is
+disabled (`systemctl disable --now lentera-receiver`). Only the python-app receiver may
+open `/dev/spidev0.0`. Check with:
+
+```bash
+for p in $(pgrep -f lentera); do ls -l /proc/$p/fd | grep -q spidev && echo $p; done
+```
+
+Note: stopping `lora_receiver.py` puts the radio to SLEEP, so after stopping it
+restart the python-app receiver (the launcher does not supervise or restart it).
+
+Verified with `esp32-code/LoraDiag` (real-format `LNT-TEST-…` SOS packets plus ACK
+counting): 17/24 acknowledged across 2–17 dBm (4/4 at 17 dBm). The losses are not
+power-related, and the field firmware retries 3×. Test rows were deleted afterwards.
+
+The radio configs of the ESP32 and the Pi were dumped and match register for register.
+The noise floor at the Pi is −88 dBm vs −108 dBm at the ESP32, and there are periodic
+−70 dBm bursts near the Pi. Pi under-voltage (`0x50005`) is still unresolved.
