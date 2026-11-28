@@ -1,0 +1,15 @@
+[Unit]
+Description=LENTERA LoRa SX1278 Receiver Bridge
+After=network.target lentera-dashboard.service
+Wants=lentera-dashboard.service
+
+[Service]
+Type=simple
+User=lentera-posko
+WorkingDirectory=/home/lentera-posko/Documents/lentera_system/lentera-dashboard
+ExecStart=/usr/bin/python3 -u lora_receiver.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

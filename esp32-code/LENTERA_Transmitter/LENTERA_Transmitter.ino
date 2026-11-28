@@ -2557,6 +2557,14 @@ Mendeteksi lokasi HP...
 
 </div>
 
+<!-- Ditampilkan hanya di jendela captive portal (HTTP, tanpa GPS). -->
+<div id="gpsHelp" style="display:none;background:#fff5df;border:1px solid #ecc26b;border-radius:13px;padding:12px 13px;margin:-6px 0 18px;font-size:13px;line-height:1.5">
+<b>Kirim SOS langsung dari sini.</b> Tidak perlu pindah aplikasi.
+Lokasi GPS hanya bisa diambil di Safari/Chrome: setelah SOS terkirim, buka alamat di bawah untuk menambahkan lokasi ke laporan yang sama.
+<a id="openSafari" href="x-safari-https://lentera-sos.com/" style="display:none;margin-top:10px;text-align:center;background:#0a2144;color:#fff;padding:13px;border-radius:12px;text-decoration:none;font-weight:800">BUKA DI SAFARI (TAMBAH GPS)</a>
+<button type="button" id="copyGps" onclick="copyGpsAddress()" style="margin-top:8px;background:#475569;font-size:14px;padding:12px">SALIN ALAMAT lentera-sos.com</button>
+</div>
+
 
 <form
 id="sosForm"
@@ -2678,7 +2686,9 @@ function requestCurrentLocation(){
     const status=document.getElementById("locationStatus");
     clearLocation();
     if(!window.isSecureContext || !navigator.geolocation){
-      status.innerText="GPS memerlukan HTTPS tepercaya dan izin lokasi browser.";
+      status.innerText=window.isSecureContext
+        ? "GPS memerlukan izin lokasi browser."
+        : "GPS tidak tersedia di jendela ini. SOS tetap bisa dikirim sekarang.";
       gpsPending=null;
       resolve(false);
       return;
@@ -2768,7 +2778,8 @@ button.innerText=
 
 // Tunggu hasil GPS (maksimal kira-kira 24 detik), jangan kirim diam-diam tanpa lokasi.
 const haveLocation = await requestCurrentLocation();
-if (!haveLocation) {
+// Di jendela captive portal (HTTP) GPS memang tidak tersedia: kirim langsung tanpa dialog.
+if (!haveLocation && window.isSecureContext) {
   if (!window.confirm("GPS asli HP belum tersedia. Kirim SOS DARURAT tanpa koordinat?")) {
     sending=false;
     button.disabled=false;
@@ -2791,9 +2802,32 @@ return false;
 }
 
 
+function copyGpsAddress(){
+ var value='https://lentera-sos.com/';
+ var btn=document.getElementById('copyGps');
+ function done(){btn.textContent='✓ DISALIN - tempel di Safari/Chrome';}
+ var box=document.createElement('textarea');box.value=value;
+ box.setAttribute('readonly','');box.style.position='fixed';box.style.top='0';box.style.left='0';box.style.opacity='0';
+ document.body.appendChild(box);box.focus();box.select();box.setSelectionRange(0,value.length);
+ var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(box);
+ if(ok){done();return;}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(value).then(done).catch(function(){btn.textContent='Ketik lentera-sos.com di browser';});
+ }else{btn.textContent='Ketik lentera-sos.com di browser';}
+}
+
+
 window.addEventListener(
 "load",
 function(){
+
+if(!window.isSecureContext){
+  document.getElementById("gpsHelp").style.display="block";
+  var ua=navigator.userAgent||"";
+  if(/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){
+    document.getElementById("openSafari").style.display="block";
+  }
+}
 
 requestCurrentLocation();
 
@@ -2829,7 +2863,15 @@ a{display:block;margin-top:20px;padding:14px;background:#00193c;color:white;text
   html += queued ? "MENUNGGU KONFIRMASI POSKO" : "LAPORAN BELUM MASUK ANTREAN";
   html += "</h1><p>ID laporan: <span class='id'>" + reportId + "</span></p><p>Jumlah korban: <b>" + String(victimCount) + "</b></p>";
   if (locationAvailable) html += "<p>Lokasi: " + latitude + ", " + longitude + "<br>Akurasi &plusmn;" + accuracy + " m</p>";
-  else html += "<p>Koordinat HP belum tersedia. Laporan tidak memakai koordinat dummy.</p>";
+  else {
+    html += "<p>Koordinat HP belum tersedia. Laporan tidak memakai koordinat dummy.</p>";
+    // Hanya terlihat di jendela captive portal (HTTP): ajak tambah GPS ke laporan yang sama.
+    html += "<a id='addGps' href='x-safari-https://lentera-sos.com/update' style='display:none;background:#d90429'>TAMBAH LOKASI GPS (BUKA SAFARI)</a>"
+            "<p id='addGpsHint' style='display:none;font-size:13px'>Jika tombol tidak membuka Safari, buka Safari/Chrome lalu ketik <b>lentera-sos.com/update</b>.</p>"
+            "<script>if(!window.isSecureContext){document.getElementById('addGpsHint').style.display='block';"
+            "if(/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))"
+            "document.getElementById('addGps').style.display='block';}</script>";
+  }
   if (queued) {
     html += "<p id='ackCard' class='pending' data-message-id='" + reportId + "' data-token='" + ackToken + "'>Laporan masuk antrean radio. Menunggu ACK backend, maksimal sekitar 35 detik.</p>";
     html += R"LNT(<script>
@@ -3347,6 +3389,7 @@ button{border:0;border-radius:13px;background:#0a2144;color:white;padding:16px;w
 <p>Jauhi tempat berbahaya dan cari lokasi yang aman jika memungkinkan.</p>
 <p class="instruction">Untuk meminta bantuan:</p>
 <p>Tekan <b>SALIN ALAMAT lentera-sos.com</b>, lalu buka aplikasi internet di HP Anda (Safari, Google, Chrome, dan lainnya).</p>
+<a href="/" style="display:block;text-align:center;background:#d90429;color:#fff;border-radius:13px;padding:16px;font-size:16px;font-weight:800;text-decoration:none;margin-bottom:10px">KIRIM SOS SEKARANG (tanpa GPS)</a>
 <button id="copy" type="button" onclick="copyAddress()">SALIN ALAMAT</button>
 <p class="note">Pastikan HP tetap terhubung ke Wi-Fi <b>LENTERA-SOS</b> sampai permintaan bantuan selesai dikirim.</p>
 <div class="important" id="important" style="display:none"><strong>PENTING</strong><div>Alamat sudah tersalin. Tutup halaman ini menggunakan tombol tutup atau kembali pada HP Anda. Jika muncul pilihan koneksi, pilih opsi untuk <b>tetap terhubung meskipun tanpa internet</b> agar Wi-Fi LENTERA-SOS tidak terputus.</div></div>
@@ -3397,9 +3440,16 @@ void handleClickTest() {
 }
 
 void handleRoot() {
-  // Tidak bergantung pada IP/MAC saat captive assistant membuka halaman.
+  // Captive portal: tampilkan form SOS langsung (tanpa GPS) agar korban bisa
+  // mengirim tanpa pindah ke Safari. Jika IP->MAC belum siap, pakai panduan lama.
+  uint8_t clientMac[6];
+  String reportId;
   sendNoCacheHeaders();
-  server.send(200,"text/html; charset=utf-8",getHTTPEntryPage());
+  if (getCurrentClientIdentity(clientMac, reportId)) {
+    server.send(200,"text/html; charset=utf-8",getPortalPage(reportId,false));
+  } else {
+    server.send(200,"text/html; charset=utf-8",getHTTPEntryPage());
+  }
 }
 
 void handleUpdate() {
@@ -4197,8 +4247,13 @@ void setupRoutes() {
   );
 
 
-  // Cadangan darurat HTTP tanpa GPS asli saat CNA menolak HTTPS.
-  // HTTP SOS submission disabled: all SOS processing is via HTTPS.
+  // Cadangan darurat HTTP tanpa GPS asli: SOS langsung dari jendela captive
+  // portal (CNA). Laporan GPS lewat HTTPS memakai ID yang sama dan memperbaruinya.
+  server.on(
+    "/sendSOS",
+    HTTP_POST,
+    handleSendSOS
+  );
 
 
   server.on(
