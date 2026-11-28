@@ -2942,19 +2942,75 @@ setInterval(checkAck,700);checkAck();</script>)LNT";
 }
 
 // Radio task owns every LoRa and recent-packet-cache operation.
+// Direct SX127x register access (same SPI settings as the LoRa library) so the
+// radio task can verify the chip before every transmission.
+static const SPISettings LORA_SPI_SETTINGS(8000000, MSBFIRST, SPI_MODE0);
+
+uint8_t loraReadReg(uint8_t addr) {
+  SPI.beginTransaction(LORA_SPI_SETTINGS);
+  digitalWrite(LORA_SS, LOW);
+  SPI.transfer(addr & 0x7F);
+  uint8_t value = SPI.transfer(0x00);
+  digitalWrite(LORA_SS, HIGH);
+  SPI.endTransaction();
+  return value;
+}
+
+void loraWriteReg(uint8_t addr, uint8_t value) {
+  SPI.beginTransaction(LORA_SPI_SETTINGS);
+  digitalWrite(LORA_SS, LOW);
+  SPI.transfer(addr | 0x80);
+  SPI.transfer(value);
+  digitalWrite(LORA_SS, HIGH);
+  SPI.endTransaction();
+}
+
+bool setupLoRa();
+
+// The SX1278 silently returns to its power-on defaults (FSK mode, 434 MHz) after
+// a supply dip or reset glitch. It then still reports "TX done", but nothing
+// usable reaches the POSKO. Check the key registers before every transmission.
+// Expected values: 433 MHz (FRF 0x6C4000), BW125/CR4-5/explicit (0x72), SF7.
+bool loraRadioConfigured() {
+  uint8_t op = loraReadReg(0x01), f1 = loraReadReg(0x06), f2 = loraReadReg(0x07),
+          f3 = loraReadReg(0x08), sync = loraReadReg(0x39), mc1 = loraReadReg(0x1D),
+          mc2 = loraReadReg(0x1E), ver = loraReadReg(0x42);
+  bool ok = (op & 0x80) && f1 == 0x6C && f2 == 0x40 && f3 == 0x00 &&
+            sync == LORA_SYNC_WORD && mc1 == 0x72 && (mc2 & 0xF0) == 0x70 && ver == 0x12;
+  if (!ok) {
+    Serial.printf("[LoRa] RADIO RESET DETECTED op=0x%02X frf=%02X%02X%02X sync=0x%02X "
+                  "mc1=0x%02X mc2=0x%02X ver=0x%02X\n", op, f1, f2, f3, sync, mc1, mc2, ver);
+  }
+  return ok;
+}
+
 bool sendOneLoRaPacket(const String& payload) {
-  if (payload.isEmpty() || payload.length() > 255 || LoRa.beginPacket(false) != 1) return false;
+  if (payload.isEmpty() || payload.length() > 255) return false;
+  if (!loraRadioConfigured()) {
+    if (!setupLoRa() || !loraRadioConfigured()) {
+      printStatus("LoRa", "Re-init gagal; TX dibatalkan");
+      return false;
+    }
+    printStatus("LoRa", "Radio di-init ulang sebelum TX");
+  }
+  if (LoRa.beginPacket(false) != 1) return false;
   if (LoRa.write((const uint8_t*)payload.c_str(), payload.length()) != payload.length()) {
     LoRa.idle(); return false;
   }
+  loraWriteReg(0x12, 0x08);                       // clear a stale TxDone flag
   if (LoRa.endPacket(true) != 1) return false;
   uint32_t started = millis();
-  while (LoRa.beginPacket(false) == 0) {
+  while ((loraReadReg(0x12) & 0x08) == 0) {        // wait for TxDone
     if ((uint32_t)(millis() - started) >= 3000UL) {
+      Serial.printf("[LoRa] TX timeout op=0x%02X\n", loraReadReg(0x01));
       LoRa.idle(); return false;
     }
     vTaskDelay(pdMS_TO_TICKS(1));
   }
+  loraWriteReg(0x12, 0x08);
+  // ~390 ms expected for 220 B at SF7/BW125; a few ms means the chip did not really transmit.
+  Serial.printf("[LoRa] TX airtime %lu ms (%u B)\n", (unsigned long)(millis() - started),
+                (unsigned)payload.length());
   return true;
 }
 
