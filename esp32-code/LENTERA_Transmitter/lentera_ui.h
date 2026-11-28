@@ -19,6 +19,14 @@ inline String lenteraHead(bool connectedBadge = true) {
        "<title>LENTERA SOS</title><style>";
   h += LENTERA_DESIGN_CSS;
   h += "</style></head><body><main class='lt-page lt-stack'>";
+  // Brand header on the navy page: design-system lantern mark (wick = "!").
+  h += "<header class='lt-brand'><svg viewBox='0 0 64 64' aria-hidden='true'>"
+       "<circle cx='32' cy='7.5' r='4' style='fill:none;stroke:var(--secang)' stroke-width='3'/>"
+       "<path d='M19 13h26l-4 7H23z' style='fill:var(--secang)'/>"
+       "<rect x='15' y='20' width='34' height='32' rx='7' style='fill:var(--secang)'/>"
+       "<rect x='20' y='52' width='24' height='6' rx='2' style='fill:var(--secang)'/>"
+       "<rect x='29' y='25' width='6' height='16' rx='3' style='fill:var(--on-secang)'/>"
+       "<circle cx='32' cy='46.5' r='3.2' style='fill:var(--on-secang)'/></svg>LENTERA SOS</header>";
   if (connectedBadge) h += "<span id='badge' class='lt-badge'>Terhubung ke jaringan bantuan</span>";
   return h;
 }

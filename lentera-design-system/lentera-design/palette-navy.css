@@ -1,0 +1,33 @@
+/* Lentera SOS palette override: "navy" (from the original 7-screen flow screenshot,
+   WhatsApp image 28 Nov 2026). Load AFTER tokens.css. Light mode only: same token
+   names, new values, so every lt- component recolours without markup changes.
+   Navy page, white cards, red SOS action + "!" mark, navy secondary actions,
+   green success, amber pending. */
+:root {
+  color-scheme: light;
+  --surface: #0A2144;          /* page background: navy */
+  --surface-raised: #FFFFFF;   /* cards */
+  --surface-sunken: #F1F4F9;   /* data wells, stepper buttons */
+  --ink: #0F1B33;
+  --ink-muted: #5B6474;
+  --line: #E2E7EF;
+  --line-strong: #94A0B4;
+  --secang: #D7263D;           /* SOS red: one per screen + logo */
+  --secang-pressed: #B01E32;
+  --secang-soft: #FDE7EA;
+  --on-secang-soft: #9B1C2C;
+  --secang-text: #C21F35;
+  --on-secang: #FFFFFF;
+  --tarum: #0A2144;            /* secondary buttons: navy */
+  --on-tarum: #FFFFFF;
+  --kunyit: #F59E0B;           /* pending */
+  --kunyit-soft: #FFF4DC;
+  --on-kunyit-soft: #8A4B06;
+  --pending-text: #B45309;
+  --daun: #22A55B;             /* success */
+  --on-daun: #FFFFFF;
+  --daun-soft: #E6F6EC;
+  --on-daun-soft: #17663A;
+  --focus: #1B3A78;
+  --shadow-card: 0 2px 4px rgba(0,0,0,0.12), 0 12px 32px rgba(0,0,0,0.28);
+}
