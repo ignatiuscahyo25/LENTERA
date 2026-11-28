@@ -6,6 +6,7 @@
 #include "esp_https_server.h"
 #include <lwip/sockets.h>
 #include "lentera_certs.h"
+#include "lentera_ui.h"
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -3493,57 +3494,9 @@ void startFieldAccessPoint() {
 
 // Halaman HTTP hanya untuk captive portal; SOS/GPS hanya melalui HTTPS.
 String getHTTPEntryPage() {
-  // Portal only gives guidance. HTTPS SOS stays in the existing browser service.
-  // The address below is intentionally plain text, never a hyperlink.
-  return R"LENTERAHTTP(<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Cache-Control" content="no-store">
-<title>LENTERA SOS - Panduan Darurat</title>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0a2144;color:#17253e;font-family:Arial,Helvetica,sans-serif;padding:17px}
-.card{width:100%;max-width:430px;margin:12px auto;background:#fff;border-radius:23px;padding:23px 21px;box-shadow:0 12px 35px #0003}
-.top{text-align:center}.mark{font-size:38px;line-height:1}.top h1{font-size:30px;margin:8px 0;color:#102447}
-.connected{margin:14px 0 17px;color:#08795c;background:#edf9f4;border-radius:12px;padding:12px;font-size:13px;font-weight:700;text-align:center}
-h2{font-size:21px;margin:9px 0 10px;color:#102447}p{line-height:1.48;margin:8px 0 13px;font-size:14px}
-.instruction{font-weight:700;margin-top:18px}
-button{border:0;border-radius:13px;background:#0a2144;color:white;padding:16px;width:100%;font-size:16px;font-weight:800;cursor:pointer}
-.note{font-size:12px;color:#526078;margin:12px 0;line-height:1.5}.important{background:#fff5df;border:1px solid #ecc26b;border-radius:13px;padding:12px 13px;margin-top:13px;font-size:13px;line-height:1.5}
-.important strong{color:#825000}.closing{text-align:center;font-size:12px;color:#64748b;margin-top:14px;line-height:1.5}
-</style></head><body><main class="card">
-<div class="top"><div class="mark">&#128680;</div><h1>LENTERA SOS</h1></div>
-<div class="connected">&#128246; Terhubung ke jaringan bantuan</div>
-<h2>Butuh pertolongan?</h2>
-<p>Jauhi tempat berbahaya dan cari lokasi yang aman jika memungkinkan.</p>
-<p class="instruction">Untuk meminta bantuan:</p>
-<p>Tekan <b>SALIN ALAMAT lentera-sos.com</b>, lalu buka aplikasi internet di HP Anda (Safari, Google, Chrome, dan lainnya).</p>
-<button id="copy" type="button" onclick="copyAddress()">SALIN ALAMAT</button>
-<p class="note">Pastikan HP tetap terhubung ke Wi-Fi <b>LENTERA-SOS</b> sampai permintaan bantuan selesai dikirim.</p>
-<div class="important" id="important" style="display:none"><strong>PENTING</strong><div>Alamat sudah tersalin. Tutup halaman ini menggunakan tombol tutup atau kembali pada HP Anda. Jika muncul pilihan koneksi, pilih opsi untuk <b>tetap terhubung meskipun tanpa internet</b> agar Wi-Fi LENTERA-SOS tidak terputus.</div></div>
-<div class="closing" id="closing" style="display:none"></div>
-</main><script>
-function copiedSuccessfully(){
- var btn=document.getElementById('copy');btn.disabled=true;
- btn.textContent='✓ ALAMAT DISALIN';
- document.getElementById('important').style.display='block';
- document.getElementById('closing').style.display='none';
-}
-function copyAddress(){
- var value='https://lentera-sos.com/';
- var box=document.createElement('textarea');box.value=value;
- box.setAttribute('readonly','');box.style.position='fixed';box.style.top='0';box.style.left='0';box.style.opacity='0';
- document.body.appendChild(box);box.focus();box.select();box.setSelectionRange(0,value.length);
- var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(box);
- if(ok){copiedSuccessfully();return;}
- if(navigator.clipboard&&navigator.clipboard.writeText){
-   navigator.clipboard.writeText(value).then(copiedSuccessfully).catch(copyFailed);
- }else{copyFailed();}
-}
-function copyFailed(){
- var el=document.getElementById('closing');el.style.display='block';el.textContent='Penyalinan otomatis tidak tersedia. Ketik lentera-sos.com secara manual di browser HP.';
- document.getElementById('copy').textContent='COBA SALIN LAGI';
-}
-</script></body></html>)LENTERAHTTP";
+  // Redesigned portal (lentera_ui.h): copy the link, then paste it into Safari/Chrome.
+  // iOS 18.7 test: the popup cannot open Safari or use GPS, so this is the only path.
+  return String(LENTERA_PORTAL_PAGE);
 }
 
 // DIAGNOSTIK SEMENTARA: hanya membuktikan klik HTTP diterima ESP32.
@@ -3564,6 +3517,13 @@ void handleClickTest() {
 <p>Jika setelah diklik tetap di sini, kemungkinan navigasi HTTPS dibatasi atau sertifikat tidak dipercaya.</p>
 <p><a href="/">Kembali</a></p>
 </body></html>)LENTERATEST");
+}
+
+void handleHandoffLog() {
+  Serial.printf("[HANDOFF] portal %s %s from %s\n", server.arg("m").c_str(), server.arg("e").c_str(),
+                server.client().remoteIP().toString().c_str());
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(204);
 }
 
 void handleRoot() {
@@ -4245,6 +4205,9 @@ bool httpsReadBody(httpd_req_t* req,String& body){
 
 esp_err_t handleHTTPSRoot(httpd_req_t* req){
   uint8_t mac[6];String reportId;
+  // Handoff telemetry: the phone reached the HTTPS SOS form (Safari/Chrome after
+  // copy-paste, or the popup's own browser). Pairs with "[HANDOFF] portal copy ok".
+  Serial.printf("[HANDOFF] browser opened SOS form from %s\n", httpsClientIP(req).toString().c_str());
   if(!getClientIdentityFromIP(httpsClientIP(req),mac,reportId)){
     Serial.print("[HTTPS] IP/MAC belum cocok: "); Serial.println(httpsClientIP(req));
     httpsReply(req,"503 Service Unavailable","text/html",getIdentityErrorPage());
@@ -4359,6 +4322,13 @@ void startLenteraHTTPS(){
 void setupRoutes() {
 
   // Diagnostic click-test disabled in production portal.
+
+  // Portal copy-link telemetry ([HANDOFF] log lines).
+  server.on("/handoff-log", HTTP_GET, handleHandoffLog);
+  {
+    static const char* hdrs[] = {"User-Agent"};
+    server.collectHeaders(hdrs, 1);
+  }
 
   server.on(
     "/",
